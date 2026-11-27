@@ -3181,6 +3181,7 @@
     cancel(state, false);
     window.clearTimeout(state.timer);
     state.jq(state.table).off('.naxxStreamMass');
+    if (state.form) state.form.removeEventListener('submit', state.submitHandler, true);
     if (window.toggleStreams === state.toggle) window.toggleStreams = state.originalToggle;
     state.box.remove();
   }
@@ -3200,8 +3201,15 @@
     var status = document.createElement('p'); status.className = 'text-muted mb-0'; status.setAttribute('role', 'status');
     box.appendChild(status); table.before(box);
     var state = {table: table, jq: jq, api: api, box: box, status: status, all: all, cancel: stop,
-      pending: null, originalToggle: window.toggleStreams};
+      pending: null, form: table.closest('form'), originalToggle: window.toggleStreams};
     active = state;
+    state.submitHandler = function (event) {
+      if (active !== state || !state.pending || !table.isConnected) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      message(state, 'Aguarde a seleção de todos os canais ou cancele a seleção antes de salvar.');
+    };
+    // O submit nativo só pode preparar o payload depois da coleta completa.
+    if (state.form) state.form.addEventListener('submit', state.submitHandler, true);
     state.toggle = function () { if (active === state && table.isConnected) visible(state); };
     window.toggleStreams = state.toggle;
     state.selectRow = function (_event, ui) {
@@ -4359,7 +4367,9 @@
   function field(parent, key, label, type) {
     var wrap = element('label', 'naxx-stream-link-edit__field');
     var control = element('input', 'form-control');
-    control.type = type || 'text'; control.dataset.naxxLink = key;
+    // These auxiliary fields validate only when generating a preview, not on native Save.
+    control.type = type === 'url' ? 'text' : type || 'text'; control.dataset.naxxLink = key;
+    if (type === 'url') control.inputMode = 'url';
     control.autocomplete = 'off'; control.spellcheck = false;
     wrap.appendChild(element('span', '', label)); wrap.appendChild(control); parent.appendChild(wrap);
     return control;
@@ -4405,7 +4415,7 @@
       selection_unavailable: 'Aguarde a seleção de canais carregar.', selection_empty: 'Selecione os canais na primeira aba antes de gerar a prévia.',
       selection_limit: 'Selecione até 50.000 canais por operação.', selection_invalid: 'A seleção está inválida. Selecione os canais novamente.',
       operation_empty: 'Ative a alteração dos links, dos logos ou de ambos.', source_find: 'Preencha o texto a localizar nos links.',
-      logo_find: 'Preencha o texto a localizar nos logos.', logo_url: 'Informe uma URL HTTP ou HTTPS válida para o logo.',
+      logo_find: 'Preencha o texto a localizar nos logos.', logo_url: 'Informe uma URL HTTP/HTTPS ou um caminho local válido para o logo.',
       file_missing: 'Escolha um arquivo M3U ou M3U8.', url_invalid: 'Informe uma URL HTTP ou HTTPS para a lista, sem usuário e senha antes do domínio.',
       importer_unavailable: 'O leitor M3U ainda não está disponível. Atualize a página e tente novamente.',
       list_empty: 'A lista não contém entradas M3U com nome e fonte.', list_limit: 'A lista ultrapassa o limite de 256 MB ou 1 milhão de entradas.',
@@ -4477,10 +4487,15 @@
     }
     if (c.logo.checked) {
       if (c.logoMode.value === 'set') {
-        var logo;
-        try {logo = new URL(c.logoURL.value.trim());} catch (_) {throw new Error('logo_url');}
-        if (!/^https?:$/.test(logo.protocol) || !logo.hostname) throw new Error('logo_url');
-        result.logo = {mode: 'set', url: c.logoURL.value.trim()};
+        var logo, logoValue = c.logoURL.value;
+        if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(logoValue)) throw new Error('logo_url');
+        logoValue = logoValue.trim();
+        if (!logoValue || /[\x00-\x20\x7f\\]/.test(logoValue)) throw new Error('logo_url');
+        if (logoValue[0] !== '/' || logoValue[1] === '/') {
+          try {logo = new URL(logoValue);} catch (_) {throw new Error('logo_url');}
+          if (!/^https?:$/.test(logo.protocol) || !logo.hostname || logoValue.indexOf('://') < 0) throw new Error('logo_url');
+        }
+        result.logo = {mode: 'set', url: logoValue};
       } else {
         if (!c.logoFind.value) throw new Error('logo_find');
         result.logo = {mode: 'replace', find: c.logoFind.value, replace: c.logoReplace.value};
@@ -4722,7 +4737,7 @@
     option(logoMode, 'replace', 'Localizar e substituir nos logos'); option(logoMode, 'set', 'Definir o mesmo logo para todos'); logoFields.appendChild(logoMode);
     var logoReplaceFields = element('div', 'naxx-stream-link-edit__pair'); logoFields.appendChild(logoReplaceFields);
     var logoFind = field(logoReplaceFields, 'logo-find', 'Localizar nos logos'), logoReplace = field(logoReplaceFields, 'logo-replace', 'Substituir por');
-    var logoSetField = element('div'); logoFields.appendChild(logoSetField); var logoURL = field(logoSetField, 'logo-url', 'URL do logo', 'url');
+    var logoSetField = element('div'); logoFields.appendChild(logoSetField); var logoURL = field(logoSetField, 'logo-url', 'URL ou caminho local do logo', 'url');
     var importFields = element('div', 'naxx-stream-link-edit__import'); fields.appendChild(importFields);
     importFields.appendChild(element('p', '', 'A lista usa o nome completo de cada canal. Acentos e indicações como HD, SD e FHD precisam coincidir; nomes repetidos ou não encontrados ficam para revisão.'));
     var inputMode = element('select', 'form-control'); inputMode.dataset.naxxLink = 'input-mode'; inputMode.setAttribute('aria-label', 'Origem da lista M3U');

@@ -95,6 +95,7 @@
     cancel(state, false);
     window.clearTimeout(state.timer);
     state.jq(state.table).off('.naxxStreamMass');
+    if (state.form) state.form.removeEventListener('submit', state.submitHandler, true);
     if (window.toggleStreams === state.toggle) window.toggleStreams = state.originalToggle;
     state.box.remove();
   }
@@ -114,8 +115,15 @@
     var status = document.createElement('p'); status.className = 'text-muted mb-0'; status.setAttribute('role', 'status');
     box.appendChild(status); table.before(box);
     var state = {table: table, jq: jq, api: api, box: box, status: status, all: all, cancel: stop,
-      pending: null, originalToggle: window.toggleStreams};
+      pending: null, form: table.closest('form'), originalToggle: window.toggleStreams};
     active = state;
+    state.submitHandler = function (event) {
+      if (active !== state || !state.pending || !table.isConnected) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      message(state, 'Aguarde a seleção de todos os canais ou cancele a seleção antes de salvar.');
+    };
+    // O submit nativo só pode preparar o payload depois da coleta completa.
+    if (state.form) state.form.addEventListener('submit', state.submitHandler, true);
     state.toggle = function () { if (active === state && table.isConnected) visible(state); };
     window.toggleStreams = state.toggle;
     state.selectRow = function (_event, ui) {

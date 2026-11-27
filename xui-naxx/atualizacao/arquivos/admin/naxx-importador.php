@@ -8,4 +8,4 @@ require __DIR__ . '/stream.php';
 <link rel="stylesheet" href="assets/css/naxx-importer.css?v=424f99ea2c5a">
 <script src="assets/js/naxx-importer.js?v=e293088d47aa"></script>
 <script src="assets/js/naxx-importer-ui.js?v=71f70a17907e"></script>
-<script src="assets/js/naxx-native-importer.js?v=adc02cd9443d"></script>
+<script src="assets/js/naxx-native-importer.js?v=68fcf463c4de"></script>

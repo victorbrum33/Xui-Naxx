@@ -146,6 +146,26 @@ function fixture(options = {}) {
   {
     const result=deferred(),h=fixture({collect:()=>result.promise});
     try{
+      const submit=h.document.querySelector('[type="submit"]');
+      h.click('all');await until(()=>h.requests.length===1,'consulta deve começar antes da tentativa de salvar');
+      h.form.dispatchEvent(new h.window.Event('submit',{bubbles:true,cancelable:true}));
+      assert.equal(h.saved.length,0,'não envia a seleção anterior enquanto todos os filtrados ainda estão sendo coletados');
+      assert.equal(h.document.getElementById('streams').value,'rascunho-anterior','tentativa bloqueada não prepara payload parcial');
+      assert.deepEqual(h.selected,['900','2'],'tentativa de salvar não cancela nem publica a coleta pendente');
+      assert.match(h.document.querySelector('.naxx-stream-mass-selection [role="status"]').textContent,/aguarde|cancele/i,'explica como continuar o salvamento');
+      assert.equal(submit.disabled,false,'mantém o estado nativo do botão de envio');
+      result.resolve(['1','2','3','4','5']);
+      await until(()=>!h.button('all').disabled&&h.selected.includes('5'),'coleta deve concluir depois da tentativa bloqueada');
+      assert.equal(h.saved.length,0,'concluir seleção não salva automaticamente');
+      h.form.dispatchEvent(new h.window.Event('submit',{bubbles:true,cancelable:true}));
+      assert.equal(h.saved.length,1,'submit nativo volta a funcionar após concluir seleção');
+      assert.deepEqual(JSON.parse(h.saved[0].data.get('streams')),['900','2','1','3','4','5'],'salva todos os IDs coletados e as escolhas anteriores');
+    }finally{result.resolve([]);h.close();}
+    console.log('Seleção pendente: submit não envia escopo parcial; após concluir, envio nativo inclui todos os IDs sem salvamento automático.');
+  }
+  {
+    const result=deferred(),h=fixture({collect:()=>result.promise});
+    try{
       h.click('all');await until(()=>h.requests.length===1,'consulta de todos deve começar');
       assert.deepEqual(h.selected,['900','2'],'consulta não publica seleção parcial');
       h.click('cancel');assert.equal(h.requests[0].signal.aborted,true,'cancelamento aborta a consulta');

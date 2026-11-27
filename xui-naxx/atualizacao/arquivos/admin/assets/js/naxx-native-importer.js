@@ -180,6 +180,8 @@
           groups[type].clear();
         }
         say('Importação concluída: '+done+' conteúdos enviados aos importadores do painel. Consulte Canais, Filmes e Séries para acompanhar o processamento.');
+        // A proteção de retomada termina com este trabalho; uma nova lista pode usar as mesmas fontes.
+        committed.clear();
         return {message:'Importação concluída. '+done+' conteúdos enviados ao painel.'};
       }catch(error){throw new Error((done?'Lotes anteriores enviados: '+done+'. Ao tentar novamente, eles serão ignorados nesta sessão. ':'')+error.message);}
       finally{running=false;modeControl.disabled=false;bouquetFields.disabled=false;bouquetFields.removeAttribute('aria-busy');details.removeAttribute('inert');details.classList.remove('naxx-options-busy');pause.disabled=true;stop.disabled=true;}

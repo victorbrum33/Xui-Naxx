@@ -312,6 +312,24 @@ async function fileText(window, file) {
   }
 
   {
+    const h = harness();
+    try {
+      const items = [item('channel')];
+      h.select(['11']);await h.commit(items);
+      const nextAnalysis = h.window.NaxxImporter.parse(h.window.NaxxImporter.toM3U([
+        {...items[0], name:'Conteúdo revisado para outro bouquet'}
+      ]), 'nova-lista.m3u').items;
+      h.select(['33']);await h.commit(nextAnalysis);
+      assert.equal(h.posts.length, 2, 'nova importação após sucesso envia novamente a fonte ao destino escolhido');
+      assert.deepEqual(bouquets(h.posts[0]), ['11']);assert.deepEqual(bouquets(h.posts[1]), ['33']);
+      const nextFile = await fileText(h.window, h.posts[1].data.get('m3u_file'));
+      assert(nextFile.includes(items[0].url));assert(nextFile.includes('Conteúdo revisado para outro bouquet'));
+      assertUnlocked(h);
+    } finally {h.close();}
+    console.log('Nova importação após sucesso: a mesma fonte é enviada ao novo bouquet com o conteúdo da nova análise.');
+  }
+
+  {
     let fail = true;
     const h = harness({onPost:async (_post, number) => number===2 && fail?{ok:false,status:503}:undefined});
     try {
@@ -319,14 +337,15 @@ async function fileText(window, file) {
       h.select(['22','33']);
       await assert.rejects(h.commit(items), /Lotes anteriores enviados: 100.*503/s);
       assert.equal(h.posts.length, 2);assert.deepEqual(h.selected, ['22','33']);assertUnlocked(h);
-      fail = false;await h.commit(items);
+      const retryAnalysis = h.window.NaxxImporter.parse(h.window.NaxxImporter.toM3U(items), 'reanalisada.m3u').items;
+      fail = false;await h.commit(retryAnalysis);
       assert.equal(h.posts.length, 3, 'retry envia somente o lote não confirmado');
       const retry = await fileText(h.window, h.posts[2].data.get('m3u_file'));
       assert.equal((retry.match(/#EXTINF:/g)||[]).length, 1);assert(retry.includes('/channel/100.m3u8'));
       for (const post of h.posts) assert.deepEqual(bouquets(post), ['22','33']);
       assert.deepEqual(h.selected, ['22','33']);assertUnlocked(h);
     } finally {h.close();}
-    console.log('Erro/retry: mantém bouquets e revisão, restaura controles e ignora os 100 itens já confirmados.');
+    console.log('Erro/retry: mantém bouquets e revisão, restaura controles e ignora os 100 itens já confirmados, inclusive após reanalisar.');
   }
   console.log('OK: verificações de bouquets concluídas offline; zero acessos reais e nenhuma publicação.');
 })().catch(error => {console.error(error.stack);process.exitCode = 1;});

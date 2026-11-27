@@ -95,6 +95,43 @@ function framed(text, options = {}) {
   {
     const h = fixture();
     try {
+      const form = h.document.querySelector('form'), nativeSave = form.querySelector('button[type="submit"]');
+      const originalFields = [...new h.window.FormData(form)];
+      h.set('mode', 'm3u'); h.set('input-mode', 'url'); h.set('url', 'invalid-url'); await h.review();
+      assert(h.status().includes('URL HTTP ou HTTPS para a lista')); assert.equal(h.calls.length, 0, 'URL inválida da lista é rejeitada antes do transporte');
+      h.set('mode', 'replace');
+      assert.equal(h.document.querySelector('.naxx-stream-link-edit__import').hidden, true);
+      assert.equal(form.checkValidity(), true, 'URL auxiliar oculta não invalida o formulário nativo');
+      nativeSave.click(); assert.equal(h.submits.length, 1, 'Salvar nativo continua disponível após URL inválida da lista');
+      h.set('source', false); h.set('logo', true); h.set('logo-mode', 'set'); h.set('logo-url', 'invalid-logo'); await h.review();
+      assert(h.status().includes('válido para o logo')); assert.equal(h.calls.length, 0, 'URL inválida do logo é rejeitada antes do transporte');
+      h.set('logo-mode', 'replace');
+      assert.equal(form.checkValidity(), true, 'Logo auxiliar oculto não invalida o formulário nativo');
+      nativeSave.click(); assert.equal(h.submits.length, 2, 'Salvar nativo continua disponível após logo inválido');
+      h.submits.forEach(fields => assert.deepEqual(fields, originalFields, 'campos auxiliares não entram no envio nativo'));
+      assert.deepEqual(h.errors, []);
+    } finally {h.close();}
+    for (const value of ['/images/channel.png', ' /images/channel.png?key=value#logo ']) {
+      const local = fixture();
+      try {
+        local.set('source', false); local.set('logo', true); local.set('logo-mode', 'set'); local.set('logo-url', value); await local.review();
+        assert.deepEqual(local.posts[0].operation, {kind: 'replace', logo: {mode: 'set', url: value.trim()}}, 'logo relativo à raiz segue intacto para a prévia');
+        assert.equal(local.control('apply').disabled, false);
+      } finally {local.close();}
+    }
+    for (const value of ['//logos.example/channel.png', '/images/has space.png', '/images/back\\slash.png', '/images/tab\tlogo.png', '/images/control\x01.png', '\x0b/images/channel.png', 'javascript:alert(1)', 'https://logos.example/has space.png']) {
+      const invalid = fixture();
+      try {
+        invalid.set('source', false); invalid.set('logo', true); invalid.set('logo-mode', 'set'); invalid.set('logo-url', value); await invalid.review();
+        assert(invalid.status().includes('válido para o logo')); assert.equal(invalid.calls.length, 0, 'logo inválido não inicia solicitação: ' + JSON.stringify(value));
+        assert.equal(invalid.control('apply').disabled, true);
+      } finally {invalid.close();}
+    }
+    console.log('URLs auxiliares não bloqueiam Salvar nativo; a prévia valida URLs e aceita logos relativos à raiz.');
+  }
+  {
+    const h = fixture();
+    try {
       rules(h); await h.review(); h.set('source-replace', 'later.example'); assert.equal(h.control('apply').disabled, true);
       await h.review(); h.window.rSelected.push('4'); h.click('apply'); await pause();
       assert.equal(h.posts.filter(post => post.action === 'apply').length, 0, 'alteração da seleção bloqueia aplicação imediatamente, sem depender do timer');

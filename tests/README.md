@@ -126,3 +126,7 @@ php tests/verify-stream-link-edit-core.php
 ```
 
 Os testes usam seleção, playlist e canais sintéticos. Não alteram um catálogo real.
+
+## Revisão geral — 26/11/2026
+
+As suítes de importação por bouquet, edição em massa e links/logos incluem regressões para nova importação após sucesso, retomada parcial, salvamento durante coleta assíncrona e campos auxiliares ocultos. Use os comandos já documentados acima.
