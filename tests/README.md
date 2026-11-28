@@ -130,3 +130,15 @@ Os testes usam seleção, playlist e canais sintéticos. Não alteram um catálo
 ## Revisão geral — 26/11/2026
 
 As suítes de importação por bouquet, edição em massa e links/logos incluem regressões para nova importação após sucesso, retomada parcial, salvamento durante coleta assíncrona e campos auxiliares ocultos. Use os comandos já documentados acima.
+
+## Troca global de links e User-Agent — 27/11/2026
+
+```bash
+php tests/verify-dns-edit-core.php
+python3 tests/verify-dns-edit-api.py
+node tests/verify-dns-edit-ui-offline.cjs
+node tests/verify-stream-user-agent-offline.cjs
+node tests/verify-import-bouquets-offline.cjs
+```
+
+PHP requer PDO SQLite; os testes DOM requerem jsdom. São fixtures locais, sem gravações em catálogo real.

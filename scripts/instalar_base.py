@@ -95,6 +95,7 @@ def main():
         sql('CREATE DATABASE IF NOT EXISTS xui; CREATE DATABASE IF NOT EXISTS xui_migrate;')
         mark('owns_database')
         sql('',database='xui',input_file=ROOT/'bin/install/database.sql')
+        sql("UPDATE streams_arguments SET argument_default_value='VLC/3.0.20 LibVLC/3.0.20' WHERE argument_key='user_agent';",database='xui')
         username='naxx_'+secrets.token_hex(8);password=secrets.token_urlsafe(32)
         for host in ('localhost','127.0.0.1'):
             sql("CREATE USER IF NOT EXISTS '%s'@'%s' IDENTIFIED BY '%s'; GRANT ALL PRIVILEGES ON xui.* TO '%s'@'%s'; GRANT ALL PRIVILEGES ON xui_migrate.* TO '%s'@'%s'; GRANT ALL PRIVILEGES ON mysql.* TO '%s'@'%s'; FLUSH PRIVILEGES;" % (username,host,password,username,host,username,host,username,host))

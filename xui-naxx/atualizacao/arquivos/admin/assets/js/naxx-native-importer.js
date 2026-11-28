@@ -1,5 +1,10 @@
 /* Integração com os formulários e a autenticação nativos do painel. */
 (function(){'use strict';
+  function nativeData(form){
+    var data=new FormData(form),agent=data.get('user_agent');
+    if(typeof agent==='string'&&(!agent.trim()||agent==='Mozilla/5.0'))data.set('user_agent','VLC/3.0.20 LibVLC/3.0.20');
+    return data;
+  }
   function start(){
     var form=document.getElementById('stream_form');if(!form)return;
     var shell=form.closest('.card');if(shell)shell.classList.add('naxx-import-shell');
@@ -75,7 +80,7 @@
       var response=await fetch(route,{credentials:'same-origin',cache:'no-store'});if(!response.ok||/\/(login|license)(?:[?/]|$)/.test(response.url))throw new Error('Sua sessão expirou. Entre novamente no painel.');
       var doc=new DOMParser().parseFromString(await response.text(),'text/html'),form=nativeImportForm(doc,route.split('?')[0]);
       if(!form)throw new Error('O formulário nativo não está disponível para '+route+'. Verifique as permissões.');
-      return {doc:doc,form:form,data:new FormData(form)};
+      return {doc:doc,form:form,data:nativeData(form)};
     }
     async function post(action,data){
       var response=await fetch('post.php?action='+encodeURIComponent(action)+'&referer='+encodeURIComponent(action+'?import=1'),{method:'POST',body:data,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});
@@ -126,7 +131,7 @@
             bouquetError.textContent=destinationError;bouquetError.hidden=false;bouquetFields.setAttribute('aria-invalid','true');throw new Error(destinationError);
           }
           var pendingData=pendingNative.data,configured=frames[pendingType];
-          if(configured){var doc=configured.contentDocument,nativeConfig=doc&&nativeImportForm(doc,pendingAction);if(!nativeConfig)throw new Error('Aguarde o carregamento das configurações de '+pendingType+' ou confira sua sessão e permissões.');pendingData=new FormData(nativeConfig);var jq=configured.contentWindow.jQuery;if(jq&&jq.fn.jstree&&doc.getElementById('server_tree'))pendingData.set('server_tree_data',JSON.stringify(jq('#server_tree').jstree(true).get_json('source',{flat:true})));}
+          if(configured){var doc=configured.contentDocument,nativeConfig=doc&&nativeImportForm(doc,pendingAction);if(!nativeConfig)throw new Error('Aguarde o carregamento das configurações de '+pendingType+' ou confira sua sessão e permissões.');pendingData=nativeData(nativeConfig);var jq=configured.contentWindow.jQuery;if(jq&&jq.fn.jstree&&doc.getElementById('server_tree'))pendingData.set('server_tree_data',JSON.stringify(jq('#server_tree').jstree(true).get_json('source',{flat:true})));}
           pendingData.delete('bouquets[]');chosenBouquets.forEach(function(bouquet){pendingData.append('bouquets[]',bouquet.id);});pendingData.set('bouquet_create_list','[]');
           prepared[pendingType]={native:pendingNative,data:pendingData,configured:!!configured};
         }

@@ -66,6 +66,10 @@ def build():
     link_edit_api = (HERE / 'src/stream-link-edit-api.php').read_text(encoding='utf-8').split('<?php', 1)[1]
     files['admin/naxx-update.php'] = files['admin/naxx-update.php'].replace('/* NAXX_STREAM_LINK_EDIT_ENDPOINT */',
         "if (($_GET['feature'] ?? '') === 'stream-link-edit') {\n" + link_edit_core + "\n" + link_edit_api + "\n}\n")
+    dns_edit_core = (HERE / 'src/dns-edit-core.php').read_text(encoding='utf-8').split('<?php', 1)[1]
+    dns_edit_api = (HERE / 'src/dns-edit-api.php').read_text(encoding='utf-8').split('<?php', 1)[1]
+    files['admin/naxx-update.php'] = files['admin/naxx-update.php'].replace('/* NAXX_DNS_EDIT_ENDPOINT */',
+        "if (($_GET['feature'] ?? '') === 'dns-edit') {\n" + link_edit_core + "\n" + dns_edit_core + "\n" + dns_edit_api + "\n}\n")
     public_page_api = (HERE / 'src/public-page-api.php').read_text(encoding='utf-8').split('<?php', 1)[1]
     files['admin/naxx-update.php'] = files['admin/naxx-update.php'].replace('/* NAXX_PUBLIC_PAGE_ENDPOINT */',
         "if (($_GET['feature'] ?? '') === 'public-page') {\n" + public_page_api + "\n}\n")
@@ -104,7 +108,7 @@ def build():
     js = js.replace('/* NAXX_BRAND_ASSET_VERSION */', sha(files['admin/assets/images/naxx-favicon.svg'].encode())[:12])
     stylesheet_version = sha((css + (HERE / 'src/naxx-light.css').read_text(encoding='utf-8')).encode())[:12]
     js = js.replace('/* NAXX_STYLESHEET_VERSION */', stylesheet_version)
-    files['admin/assets/js/naxx-overlay.js'] = js + '\n' + '\n'.join((HERE / 'src' / name).read_text(encoding='utf-8') for name in ('performance-ui.js','accessibility-ui.js','menu-tools.js','cache-ui.js','dashboard-ui.js','cleanup-tools.js','ondemand-ui.js','stream-page-size.js','stream-source-ui.js','bouquet-selection-ui.js','bouquet-order-ui.js','stream-mass-ui.js','public-page-ui.js','panel-translations-ui.js','playlist-download-ui.js','bulk-delete-ui.js','stream-link-edit-ui.js'))
+    files['admin/assets/js/naxx-overlay.js'] = js + '\n' + '\n'.join((HERE / 'src' / name).read_text(encoding='utf-8') for name in ('performance-ui.js','accessibility-ui.js','menu-tools.js','cache-ui.js','dashboard-ui.js','cleanup-tools.js','ondemand-ui.js','stream-page-size.js','stream-source-ui.js','bouquet-selection-ui.js','bouquet-order-ui.js','stream-mass-ui.js','public-page-ui.js','panel-translations-ui.js','playlist-download-ui.js','bulk-delete-ui.js','stream-link-edit-ui.js','dns-edit-ui.js','stream-user-agent-ui.js'))
     files['admin/assets/js/naxx-base.min.js'] = original_js
     # Loader instalado uma vez. O canal público distribui somente as melhorias próprias.
     files['admin/assets/js/app.min.js'] = '''(function(){

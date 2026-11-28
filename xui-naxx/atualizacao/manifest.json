@@ -22,7 +22,7 @@
     {
       "path": "admin/naxx-importador.php",
       "original_sha256": null,
-      "sha256": "728d9669252be689ee606598ada33339725469dbe8b508c877066963e2ea7599"
+      "sha256": "46927bde44fd788b635426a1ef2ca0c06b08f132ac7c48db0b41a2f312b1695f"
     },
     {
       "path": "admin/naxx-import-url.php",
@@ -37,7 +37,7 @@
     {
       "path": "admin/naxx-update.php",
       "original_sha256": null,
-      "sha256": "0d20fc3c4755e35a0a942112c4f63260bce19cd030b569b41c69ec7e1284f7a4"
+      "sha256": "5289c392237a72fffe6566a7d072b3e6515985f173c2f3a925604b637eca6260"
     },
     {
       "path": "admin/naxx-update-page.php",
@@ -67,7 +67,7 @@
     {
       "path": "admin/assets/js/naxx-native-importer.js",
       "original_sha256": null,
-      "sha256": "68fcf463c4dea45293ce1f433b074ef79fa7d2e0cd3077f2774ce6b5d9aaa5d8"
+      "sha256": "528babb538a19cc7d1eef131c9870110022bf86696666a8a1ecf10463009a937"
     },
     {
       "path": "admin/assets/css/naxx-importer.css",
@@ -112,7 +112,7 @@
     {
       "path": "admin/assets/js/naxx-overlay.js",
       "original_sha256": null,
-      "sha256": "1a0e17d5853061215c955f3a55c4ad7fc711aa1ce5788a02398fdf496996ffe3"
+      "sha256": "c55de61064c389991e7945494e08a0b32c72ef6099cd692e930ddf0c1a1b79ac"
     },
     {
       "path": "admin/assets/js/naxx-base.min.js",

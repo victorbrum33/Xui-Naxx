@@ -32,7 +32,7 @@ function formHTML(action = 'stream', options = {}) {
   return '<form id="stream_form">'+
     '<input type="file" name="m3u_file">'+
     '<input type="hidden" name="csrf_token" value="csrf-'+action+'">'+
-    '<input name="user_agent" value="'+escapeHTML(options.userAgent || 'Agente '+action)+'">'+
+    '<input name="user_agent" value="'+escapeHTML(options.userAgent ?? 'Agente '+action)+'">'+
     '<input name="native_other" value="campo preservado '+action+'">'+
     '<input name="category_create_list" value="[]">'+
     '<input name="bouquet_create_list" value="'+escapeHTML(JSON.stringify(['Bouquet novo indevido']))+'">'+
@@ -131,6 +131,23 @@ async function fileText(window, file) {
 }
 
 (async () => {
+  for (const agent of ['Mozilla/5.0', '', 'Agente personalizado/1.0']) {
+    const nativeForms = Object.fromEntries(['stream','movie','serie'].map(action => [action,formHTML(action,{userAgent:agent})]));
+    const h = harness({nativeForms});
+    try {
+      await h.commit([item('channel'),item('movie'),item('series')]);
+      assert.equal(h.posts.length,3);
+      for (const post of h.posts) assert.equal(post.data.get('user_agent'),agent==='Agente personalizado/1.0'?agent:'VLC/3.0.20 LibVLC/3.0.20','default VLC sem substituir agente personalizado');
+    } finally {h.close();}
+  }
+  {
+    const h = harness();
+    try {
+      h.advanced('channel',formHTML('stream',{userAgent:'Mozilla/5.0'}));
+      await h.commit([item('channel')]);
+      assert.equal(h.posts[0].data.get('user_agent'),'VLC/3.0.20 LibVLC/3.0.20','configuração embutida também recebe o default');
+    } finally {h.close();}
+  }
   {
     const h = harness();
     try {
